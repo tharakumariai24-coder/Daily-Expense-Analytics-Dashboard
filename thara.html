@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendSphere — Expense Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0f1e;
+    --bg2: #0d1528;
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.12);
+    --glass-hover: rgba(255,255,255,0.1);
+    --indigo: #6366f1;
+    --indigo-light: #818cf8;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --amber: #f59e0b;
+    --cyan: #06b6d4;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #475569;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99,102,241,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(6,182,212,0.1) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 50%, rgba(16,185,129,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle var(--dur) ease-in-out infinite;
+    opacity: 0;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0; transform: scale(0.8); }
+    50% { opacity: var(--op); transform: scale(1.2); }
+  }
+
+  /* Layout */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 28px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-orb {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: conic-gradient(from 180deg, #6366f1, #06b6d4, #10b981, #6366f1);
+    box-shadow: 0 0 20px rgba(99,102,241,0.5);
+    animation: spin-slow 8s linear infinite;
+  }
+
+  @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+  .header-date {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    backdrop-filter: blur(12px);
+  }
+
+  /* Glass card base */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+  }
+
+  .glass:hover {
+    background: var(--glass-hover);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.15);
+    transform: translateY(-2px) perspective(600px) rotateX(1deg);
+  }
+
+  /* Hero section */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  /* Balance orb card */
+  .balance-card {
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 260px;
+  }
+
+  .balance-card::before {
+    content: '';
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse-orb 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-orb {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  }
+
+  .balance-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .balance-amount {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 4rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, var(--indigo-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+    transition: all 0.5s ease;
+  }
+
+  .balance-amount.positive { background: linear-gradient(135deg, #fff 30%, var(--emerald)); -webkit-background-clip: text; background-clip: text; }
+  .balance-amount.negative { background: linear-gradient(135deg, #fff 30%, var(--rose)); -webkit-background-clip: text; background-clip: text; }
+
+  .balance-sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    position: relative;
+    z-index: 1;
+  }
+
+  .balance-stats {
+    display: flex;
+    gap: 40px;
+    margin-top: 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-item { text-align: center; }
+  .stat-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .stat-value.inc { color: var(--emerald); }
+  .stat-value.exp { color: var(--rose); }
+  .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* Quick add panel */
+  .quick-add {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+
+  .type-toggle {
+    display: flex;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .type-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 9px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  .type-btn.active-inc { background: rgba(16,185,129,0.2); color: var(--emerald); box-shadow: 0 0 12px rgba(16,185,129,0.2); }
+  .type-btn.active-exp { background: rgba(244,63,94,0.2); color: var(--rose); box-shadow: 0 0 12px rgba(244,63,94,0.2); }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 0.72rem; font-weight: 500; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .glass-input {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .glass-input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+  .glass-input option { background: #1e2a3a; }
+
+  .amount-wrap { position: relative; }
+  .amount-symbol {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+  }
+  .amount-wrap .glass-input { padding-left: 28px; }
+
+  .add-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: -0.01em;
+    margin-top: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .add-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.1) 100%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .add-btn:hover::before { opacity: 1; }
+
+  .add-btn-inc { background: linear-gradient(135deg, #059669, #10b981); color: white; box-shadow: 0 8px 24px rgba(16,185,129,0.35); }
+  .add-btn-inc:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(16,185,129,0.5); }
+  .add-btn-exp { background: linear-gradient(135deg, #e11d48, #f43f5e); color: white; box-shadow: 0 8px 24px rgba(244,63,94,0.35); }
+  .add-btn-exp:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(244,63,94,0.5); }
+
+  /* Analytics grid */
+  .analytics {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  /* Category breakdown */
+  .cat-card { padding: 28px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .card-title { font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; font-weight: 600; letter-spacing: -0.01em; }
+  .card-badge { font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+  .badge-indigo { background: rgba(99,102,241,0.2); color: var(--indigo-light); }
+
+  .category-list { display: flex; flex-direction: column; gap: 14px; }
+
+  .cat-row { display: flex; flex-direction: column; gap: 6px; }
+  .cat-info { display: flex; justify-content: space-between; align-items: center; }
+  .cat-name { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+  .cat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .cat-amount { font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; font-weight: 500; }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Donut chart */
+  .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 28px; }
+  .donut-container { position: relative; width: 160px; height: 160px; }
+  .donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .donut-pct { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; }
+  .donut-sub { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .legend-row { display: flex; justify-content: space-between; align-items: center; }
+  .legend-label { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .legend-val { font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 500; }
+
+  /* Trend mini chart */
+  .trend-card { padding: 28px; }
+  .mini-chart { margin-top: 16px; }
+  .mini-bars { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar-wrap { flex: 1; display: flex; align-items: flex-end; width: 100%; }
+  .bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    min-height: 4px;
+  }
+  .bar:hover { filter: brightness(1.3); }
+  .bar-label { font-size: 0.62rem; color: var(--text-dim); }
+
+  /* Transaction list */
+  .transactions { padding: 28px; }
+  .tx-list { margin-top: 16px; display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow-y: auto; }
+  .tx-list::-webkit-scrollbar { width: 4px; }
+  .tx-list::-webkit-scrollbar-track { background: transparent; }
+  .tx-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  .tx-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 12px;
+    gap: 14px;
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .tx-row:hover { background: rgba(255,255,255,0.05); }
+
+  .tx-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-name { font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+  .tx-amount {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .tx-amount.inc { color: var(--emerald); }
+  .tx-amount.exp { color: var(--rose); }
+
+  .tx-delete {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 4px;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .tx-row:hover .tx-delete { opacity: 1; }
+  .tx-delete:hover { color: var(--rose); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+
+  /* Bottom row */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(30, 40, 60, 0.95);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 14px 24px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    backdrop-filter: blur(20px);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+    opacity: 0;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* Savings rate */
+  .savings-card { padding: 28px; }
+  .savings-ring { position: relative; width: 100px; height: 100px; margin: 16px auto; }
+  .savings-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .savings-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .savings-pct { font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem; font-weight: 700; }
+  .savings-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  @media (max-width: 1100px) {
+    .hero { grid-template-columns: 1fr; }
+    .analytics { grid-template-columns: 1fr 1fr; }
+    .bottom-row { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 700px) {
+    .analytics { grid-template-columns: 1fr; }
+    .app { padding: 16px; }
+    .balance-amount { font-size: 2.8rem; }
+  }
+
+  /* Floating particles */
+  .particle {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    animation: float-up var(--dur2) ease-in-out infinite;
+    opacity: 0;
+  }
+  @keyframes float-up {
+    0% { transform: translateY(0) scale(1); opacity: 0; }
+    20% { opacity: var(--op2); }
+    80% { opacity: var(--op2); }
+    100% { transform: translateY(-120px) scale(0.5); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-orb"></div>
+      SpendSphere
+    </div>
+    <div class="header-date" id="headerDate"></div>
+  </header>
+
+  <!-- Hero Row -->
+  <div class="hero">
+    <!-- Balance Card -->
+    <div class="glass balance-card">
+      <div class="balance-label">Total Balance</div>
+      <div class="balance-amount" id="balanceAmount">₹0</div>
+      <div class="balance-sub" id="balanceSub">No transactions yet</div>
+      <div class="balance-stats">
+        <div class="stat-item">
+          <div class="stat-value inc" id="totalInc">₹0</div>
+          <div class="stat-label">↑ Income</div>
+        </div>
+        <div class="stat-item" style="border-left: 1px solid rgba(255,255,255,0.1); padding-left: 40px;">
+          <div class="stat-value exp" id="totalExp">₹0</div>
+          <div class="stat-label">↓ Expenses</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Add -->
+    <div class="glass quick-add">
+      <div class="panel-title">Add Transaction</div>
+
+      <div class="type-toggle">
+        <button class="type-btn active-inc" id="btnInc" onclick="setType('income')">＋ Income</button>
+        <button class="type-btn" id="btnExp" onclick="setType('expense')">－ Expense</button>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Description</div>
+        <input type="text" class="glass-input" id="txDesc" placeholder="e.g. Salary, Groceries…">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Amount</div>
+        <div class="amount-wrap">
+          <span class="amount-symbol">₹</span>
+          <input type="number" class="glass-input" id="txAmt" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Category</div>
+        <select class="glass-input" id="txCat">
+          <option value="Salary">💼 Salary</option>
+          <option value="Freelance">💻 Freelance</option>
+          <option value="Investment">📈 Investment</option>
+          <option value="Food">🍜 Food & Dining</option>
+          <option value="Transport">🚇 Transport</option>
+          <option value="Shopping">🛍️ Shopping</option>
+          <option value="Health">🏥 Health</option>
+          <option value="Entertainment">🎬 Entertainment</option>
+          <option value="Utilities">⚡ Utilities</option>
+          <option value="Rent">🏠 Rent</option>
+          <option value="Other">📦 Other</option>
+        </select>
+      </div>
+
+      <button class="add-btn add-btn-inc" id="addBtn" onclick="addTransaction()">＋ Add Income</button>
+    </div>
+  </div>
+
+  <!-- Analytics Row -->
+  <div class="analytics">
+    <!-- Category Breakdown -->
+    <div class="glass cat-card">
+      <div class="card-header">
+        <div class="card-title">Expense Breakdown</div>
+        <span class="card-badge badge-indigo" id="catCount">0 categories</span>
+      </div>
+      <div class="category-list" id="catList">
+        <div class="empty-state"><div class="empty-icon">📊</div>Add expenses to see breakdown</div>
+      </div>
+    </div>
+
+    <!-- Donut Chart -->
+    <div class="glass donut-wrap">
+      <div class="card-header" style="width:100%; margin-bottom: 0;">
+        <div class="card-title">Spend Ratio</div>
+        <span class="card-badge badge-indigo">vs Income</span>
+      </div>
+      <div class="donut-container">
+        <svg class="donut-svg" viewBox="0 0 100 100" id="donutSvg">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="url(#donutGrad)" stroke-width="12"
+            stroke-dasharray="0 251.2" stroke-linecap="round" id="donutArc" style="transition: stroke-dasharray 0.8s cubic-bezier(.16,1,.3,1)"/>
+          <defs>
+            <linearGradient id="donutGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f43f5e"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="donut-center">
+          <div class="donut-pct" id="donutPct">0%</div>
+          <div class="donut-sub">spent</div>
+        </div>
+      </div>
+      <div class="donut-legend" id="donutLegend">
+        <div class="legend-row"><div class="legend-label"><div class="legend-swatch" style="background:var(--rose)"></div>Expenses</div><div class="legend-val" id="legExp">₹0</div></div>
+        <div class="legend-row"><div class="legend-label"><div class="legend-swatch" style="background:var(--emerald)"></div>Income</div><div class="legend-val" id="legInc">₹0</div></div>
+        <div class="legend-row"><div class="legend-label"><div class="legend-swatch" style="background:var(--indigo)"></div>Savings</div><div class="legend-val" id="legSav">₹0</div></div>
+      </div>
+    </div>
+
+    <!-- Savings Rate -->
+    <div class="glass savings-card">
+      <div class="card-header">
+        <div class="card-title">Savings Rate</div>
+        <span class="card-badge badge-indigo">monthly</span>
+      </div>
+      <div class="savings-ring">
+        <svg class="savings-svg" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="url(#saveGrad)" stroke-width="10"
+            stroke-dasharray="0 238.76" stroke-linecap="round" id="saveArc" style="transition: stroke-dasharray 0.8s cubic-bezier(.16,1,.3,1)"/>
+          <defs>
+            <linearGradient id="saveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#10b981"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="savings-center">
+          <div class="savings-pct" id="savePct">0%</div>
+          <div class="savings-label">saved</div>
+        </div>
+      </div>
+      <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding: 10px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px;">
+          <span style="font-size:0.78rem;color:var(--text-muted)">Net Savings</span>
+          <span style="font-family:'Space Grotesk';font-size:0.9rem;font-weight:600;color:var(--emerald)" id="netSavings">₹0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding: 10px 14px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:10px;">
+          <span style="font-size:0.78rem;color:var(--text-muted)">Transactions</span>
+          <span style="font-family:'Space Grotesk';font-size:0.9rem;font-weight:600;color:var(--indigo-light)" id="txCount">0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding: 10px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;">
+          <span style="font-size:0.78rem;color:var(--text-muted)">Avg. Daily Spend</span>
+          <span style="font-family:'Space Grotesk';font-size:0.9rem;font-weight:600;color:var(--amber)" id="avgSpend">₹0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bottom-row">
+    <!-- Transaction List -->
+    <div class="glass transactions">
+      <div class="card-header">
+        <div class="card-title">Transaction History</div>
+        <button onclick="clearAll()" style="font-size:0.72rem;padding:5px 12px;border-radius:8px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.2);color:var(--rose);cursor:pointer;transition:all 0.2s" onmouseover="this.style.background='rgba(244,63,94,0.25)'" onmouseout="this.style.background='rgba(244,63,94,0.12)'">Clear all</button>
+      </div>
+      <div class="tx-list" id="txList">
+        <div class="empty-state"><div class="empty-icon">💳</div>Your transactions will appear here</div>
+      </div>
+    </div>
+
+    <!-- Weekly Trend -->
+    <div class="glass trend-card">
+      <div class="card-header">
+        <div class="card-title">Weekly Trend</div>
+        <span class="card-badge badge-indigo">expenses</span>
+      </div>
+      <div class="mini-chart">
+        <div class="mini-bars" id="miniChart"></div>
+      </div>
+      <div style="margin-top:16px;font-size:0.75rem;color:var(--text-muted);text-align:center;">Hover bars to see daily total</div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // State
+  let transactions = JSON.parse(localStorage.getItem('spendsphere_tx') || '[]');
+  let currentType = 'income';
+
+  // Colors
+  const catColors = {
+    Salary: '#10b981', Freelance: '#06b6d4', Investment: '#6366f1',
+    Food: '#f59e0b', Transport: '#8b5cf6', Shopping: '#ec4899',
+    Health: '#14b8a6', Entertainment: '#f97316', Utilities: '#64748b',
+    Rent: '#f43f5e', Other: '#94a3b8'
+  };
+  const catEmoji = {
+    Salary:'💼', Freelance:'💻', Investment:'📈', Food:'🍜',
+    Transport:'🚇', Shopping:'🛍️', Health:'🏥', Entertainment:'🎬',
+    Utilities:'⚡', Rent:'🏠', Other:'📦'
+  };
+
+  // Stars
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${2+Math.random()*4}s;--op:${0.1+Math.random()*0.5};animation-delay:${Math.random()*6}s;
+    starsEl.appendChild(s);
+  }
+
+  // Date
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-IN', {weekday:'short',day:'numeric',month:'long',year:'numeric'});
+
+  // Type toggle
+  function setType(t) {
+    currentType = t;
+    document.getElementById('btnInc').className = 'type-btn' + (t==='income' ? ' active-inc' : '');
+    document.getElementById('btnExp').className = 'type-btn' + (t==='expense' ? ' active-exp' : '');
+    const btn = document.getElementById('addBtn');
+    btn.className = 'add-btn ' + (t==='income' ? 'add-btn-inc' : 'add-btn-exp');
+    btn.textContent = t==='income' ? '＋ Add Income' : '－ Add Expense';
+
+    // Update category options
+    const cat = document.getElementById('txCat');
+    const incCats = ['Salary','Freelance','Investment','Other'];
+    const expCats = ['Food','Transport','Shopping','Health','Entertainment','Utilities','Rent','Other'];
+    const opts = t==='income' ? incCats : expCats;
+    cat.innerHTML = opts.map(c => <option value="${c}">${catEmoji[c]} ${c}</option>).join('');
+  }
+
+  function addTransaction() {
+    const desc = document.getElementById('txDesc').value.trim();
+    const amt = parseFloat(document.getElementById('txAmt').value);
+    const cat = document.getElementById('txCat').value;
+
+    if (!desc) { showToast('⚠️ Please enter a description', 'amber'); return; }
+    if (!amt || amt <= 0) { showToast('⚠️ Please enter a valid amount', 'amber'); return; }
+
+    const tx = {
+      id: Date.now(),
+      type: currentType,
+      desc,
+      amount: amt,
+      category: cat,
+      date: new Date().toISOString()
+    };
+
+    transactions.unshift(tx);
+    save();
+    render();
+    document.getElementById('txDesc').value = '';
+    document.getElementById('txAmt').value = '';
+    showToast(currentType==='income' ? ✅ Income ₹${fmt(amt)} added : 📌 Expense ₹${fmt(amt)} added);
+    spawnParticle(currentType==='income' ? '#10b981' : '#f43f5e');
+  }
+
+  function deleteTransaction(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    save();
+    render();
+  }
+
+  function clearAll() {
+    if (transactions.length === 0) return;
+    transactions = [];
+    save();
+    render();
+    showToast('🗑️ All transactions cleared');
+  }
+
+  function save() {
+    localStorage.setItem('spendsphere_tx', JSON.stringify(transactions));
+  }
+
+  function fmt(n) {
+    return n.toLocaleString('en-IN', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+  }
+
+  function render() {
+    const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    const balance = income - expense;
+
+    // Balance
+    const balEl = document.getElementById('balanceAmount');
+    balEl.textContent = '₹' + fmt(Math.abs(balance));
+    balEl.className = 'balance-amount' + (balance > 0 ? ' positive' : balance < 0 ? ' negative' : '');
+    document.getElementById('balanceSub').textContent = balance > 0 ? '↑ You\'re in the green' : balance < 0 ? '↓ Spending exceeds income' : 'Add your first transaction';
+    document.getElementById('totalInc').textContent = '₹' + fmt(income);
+    document.getElementById('totalExp').textContent = '₹' + fmt(expense);
+
+    // Donut
+    const pct = income > 0 ? Math.min(100, Math.round(expense/income*100)) : 0;
+    const circ = 2 * Math.PI * 40;
+    document.getElementById('donutArc').setAttribute('stroke-dasharray', ${(pct/100)*circ} ${circ});
+    document.getElementById('donutPct').textContent = pct + '%';
+    document.getElementById('legExp').textContent = '₹' + fmt(expense);
+    document.getElementById('legInc').textContent = '₹' + fmt(income);
+    document.getElementById('legSav').textContent = '₹' + fmt(Math.max(0, balance));
+
+    // Savings ring
+    const savePct = income > 0 ? Math.max(0, Math.round((balance/income)*100)) : 0;
+    const saveCirc = 2 * Math.PI * 38;
+    document.getElementById('saveArc').setAttribute('stroke-dasharray', ${(savePct/100)*saveCirc} ${saveCirc});
+    document.getElementById('savePct').textContent = savePct + '%';
+    document.getElementById('netSavings').textContent = '₹' + fmt(Math.max(0, balance));
+    document.getElementById('txCount').textContent = transactions.length;
+    const days = Math.max(1, [...new Set(transactions.filter(t=>t.type==='expense').map(t=>t.date.slice(0,10)))].length);
+    document.getElementById('avgSpend').textContent = '₹' + fmt(expense/days);
+
+    // Category breakdown
+    const expTx = transactions.filter(t=>t.type==='expense');
+    const catMap = {};
+    expTx.forEach(t => { catMap[t.category] = (catMap[t.category]||0) + t.amount; });
+    const cats = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+    const catList = document.getElementById('catList');
+    document.getElementById('catCount').textContent = cats.length + ' categor' + (cats.length===1?'y':'ies');
+    if (cats.length === 0) {
+      catList.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div>Add expenses to see breakdown</div>';
+    } else {
+      catList.innerHTML = cats.map(([cat, amt]) => {
+        const pct = expense > 0 ? Math.round(amt/expense*100) : 0;
+        const color = catColors[cat] || '#94a3b8';
+        return `<div class="cat-row">
+          <div class="cat-info">
+            <span class="cat-name"><span class="cat-dot" style="background:${color}"></span>${catEmoji[cat]||'📦'} ${cat}</span>
+            <span class="cat-amount" style="color:${color}">₹${fmt(amt)}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:${color}"></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // Transaction list
+    const txList = document.getElementById('txList');
+    if (transactions.length === 0) {
+      txList.innerHTML = '<div class="empty-state"><div class="empty-icon">💳</div>Your transactions will appear here</div>';
+    } else {
+      txList.innerHTML = transactions.map(t => {
+        const color = t.type==='income' ? 'var(--emerald)' : catColors[t.category] || 'var(--rose)';
+        const d = new Date(t.date);
+        const dateStr = d.toLocaleDateString('en-IN', {day:'numeric',month:'short'}) + ' · ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+        return `<div class="tx-row">
+          <div class="tx-icon" style="background:${color}22;border:1px solid ${color}33">${catEmoji[t.category]||'💰'}</div>
+          <div class="tx-info">
+            <div class="tx-name">${t.desc}</div>
+            <div class="tx-meta">${t.category} · ${dateStr}</div>
+          </div>
+          <div class="tx-amount ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}₹${fmt(t.amount)}</div>
+          <button class="tx-delete" onclick="deleteTransaction(${t.id})" title="Delete">✕</button>
+        </div>`;
+      }).join('');
+    }
+
+    // Weekly trend chart
+    const chart = document.getElementById('miniChart');
+    const days7 = [];
+    for (let i=6; i>=0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate()-i);
+      days7.push(d.toISOString().slice(0,10));
+    }
+    const dayLabels = days7.map(d => new Date(d).toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2));
+    const dayAmts = days7.map(d => transactions.filter(t=>t.type==='expense'&&t.date.startsWith(d)).reduce((s,t)=>s+t.amount,0));
+    const maxAmt = Math.max(...dayAmts, 1);
+    chart.innerHTML = dayAmts.map((amt, i) => {
+      const h = Math.round((amt/maxAmt)*64) + 4;
+      const isToday = i === 6;
+      return `<div class="bar-col">
+        <div class="bar-wrap" title="${dayLabels[i]}: ₹${fmt(amt)}">
+          <div class="bar" style="height:${h}px;background:${isToday?'linear-gradient(180deg,#6366f1,#818cf8)':'rgba(99,102,241,0.35)'}"></div>
+        </div>
+        <div class="bar-label">${dayLabels[i]}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function spawnParticle(color) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 4 + Math.random()*6;
+    p.style.cssText = width:${size}px;height:${size}px;left:${30+Math.random()*40}%;bottom:${20+Math.random()*20}%;background:${color};--dur2:${1+Math.random()}s;--op2:0.6;animation-delay:0s;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 2000);
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (document.activeElement.id === 'txDesc' || document.activeElement.id === 'txAmt')) {
+      addTransaction();
+    }
+  });
+
+  // Init
+  render();
+</script>
+</body>
+</html>
